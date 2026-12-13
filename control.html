@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Control Panel | Hasni Subhan</title><meta name="robots" content="noindex">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="theme.css"></head>
+<body>
+<nav class="topnav"><a class="brand" href="index.html">Hasni<span>.</span></a>
+<div class="navlinks">
+<a href="index.html"><i class="fa-solid fa-user"></i><b>Profile</b></a>
+<a href="apps.html"><i class="fa-solid fa-cube"></i><b>Apps</b></a>
+<a href="blog.html"><i class="fa-solid fa-pen-nib"></i><b>Blogs</b></a>
+</div></nav>
+<main class="page">
+<div class="page-head"><h1>Control Panel</h1>
+<p>Edit apps, blogs, videos and 3D models, then generate a new <b>data.js</b>. Replace your old data.js file with it and upload.</p></div>
+<div class="ctl-tabs" id="tabs"></div>
+<div class="ctl-bar"><button class="cbtn" id="add"><i class="fa-solid fa-plus"></i> Add new</button><span class="hint" id="count" style="margin:0"></span></div>
+<div id="items"></div>
+<h2 style="margin:34px 0 8px">Generate data.js</h2>
+<p class="hint">Your edits are auto-saved in this browser as a draft, but only the generated file updates the real site.</p>
+<div class="ctl-bar"><button class="cbtn" id="gen"><i class="fa-solid fa-code"></i> Generate code</button>
+<button class="cbtn ghost" id="copy">Copy</button><button class="cbtn ghost" id="dl">Download data.js</button>
+<button class="cbtn danger" id="reset">Discard draft</button></div>
+<textarea id="out" readonly placeholder="Click Generate code"></textarea>
+</main>
+<div class="sheet" id="sheet"><form id="form"></form></div>
+<script defer src="data.js"></script>
+<script defer>
+const SCHEMA={
+ APPS:{label:'Apps',icon:'fa-cube',title:'name',sub:i=>i.platform,thumb:i=>i.icon,f:[
+  {k:'name',l:'Name',req:1},{k:'icon',l:'Icon: image URL or Font Awesome class (e.g. fa-solid fa-wrench)',img:1},
+  {k:'desc',l:'Description',t:'ta'},{k:'platform',l:'Platform',list:['Android','PWA','Windows','Web Tool','macOS','Linux']},
+  {k:'tags',l:'Tags (comma separated)',t:'csv'},{k:'version',l:'Version'},{k:'size',l:'Size'},
+  {k:'link',l:'Download / open link'},{k:'label',l:'Button text (e.g. Download APK)'}]},
+ BLOGS:{label:'Blogs',icon:'fa-pen-nib',title:'title',sub:i=>i.date,thumb:i=>i.cover,f:[
+  {k:'title',l:'Title',req:1},{k:'date',l:'Date',type:'date'},{k:'cover',l:'Cover image URL',img:1},
+  {k:'tags',l:'Tags (comma separated)',t:'csv'},{k:'summary',l:'Short summary',t:'ta'},
+  {k:'body',l:'Post content (HTML: <p>, <h3>, <ul>)',t:'ta',big:1}]},
+ VIDEOS:{label:'Video Editing',icon:'fa-film',title:'title',sub:i=>i.category,thumb:i=>i.thumb,f:[
+  {k:'category',l:'Category (pick or type a new one)',req:1,cat:1},{k:'title',l:'Title',req:1},
+  {k:'src',l:'Video URL (.mp4 or Vimeo player link)',req:1},{k:'thumb',l:'Thumbnail image URL',img:1},
+  {k:'tags',l:'Tags (comma separated, no #)',t:'csv'}]},
+ MODELS:{label:'3D Models',icon:'fa-cube',title:'title',sub:i=>(i.images||[]).length+' images',thumb:i=>(i.images||[])[0],f:[
+  {k:'title',l:'Title',req:1},{k:'desc',l:'Description (<br> allowed)',t:'ta'},{k:'url',l:'Model page link (CGTrader etc)'},
+  {k:'images',l:'Image URLs, one per line (first = thumbnail)',t:'lines',req:1,img:1}]}
+};
+let D,sec='APPS',editing=-1;const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+window.addEventListener('load',()=>{
+ D=JSON.parse(JSON.stringify({APPS:typeof APPS!=='undefined'?APPS:[],BLOGS:typeof BLOGS!=='undefined'?BLOGS:[],VIDEOS:typeof VIDEOS!=='undefined'?VIDEOS:[],MODELS:typeof MODELS!=='undefined'?MODELS:[]}));
+ try{const d=localStorage.getItem('ctl-draft');if(d&&confirm('Restore your unsaved draft from last time?\nCancel = start from data.js'))D=JSON.parse(d);}catch(e){}
+ renderTabs();renderList();
+});
+const save=()=>{try{localStorage.setItem('ctl-draft',JSON.stringify(D))}catch(e){}};
+function renderTabs(){$('#tabs').innerHTML=Object.entries(SCHEMA).map(([k,s])=>`<button class="ptab${k===sec?' active':''}" data-s="${k}"><i class="fa-solid ${s.icon}"></i> ${s.label} (${D[k].length})</button>`).join('');}
+function renderList(){
+ const S=SCHEMA[sec],a=D[sec];$('#count').textContent=a.length+' items';
+ $('#items').innerHTML=a.map((it,i)=>{const t=S.thumb(it)||'';
+  const th=/^https?:|^data:/.test(t)?`<img class="th" src="${esc(t)}" alt="" loading="lazy">`:`<div class="th"><i class="${t.startsWith('fa-')?esc(t):'fa-solid fa-image'}"></i></div>`;
+  return `<div class="row">${th}<div class="tx"><b>${esc(it[S.title])}</b><small>${esc(S.sub(it))}</small></div><div class="acts">
+  <button class="cbtn ghost sm" data-a="up" data-i="${i}" title="Move up">↑</button><button class="cbtn ghost sm" data-a="down" data-i="${i}" title="Move down">↓</button>
+  <button class="cbtn ghost sm" data-a="dup" data-i="${i}">Copy</button><button class="cbtn sm" data-a="edit" data-i="${i}">Edit</button>
+  <button class="cbtn danger sm" data-a="del" data-i="${i}">✕</button></div></div>`}).join('')||'<p class="hint">Nothing here yet. Click Add new.</p>';
+}
+$('#tabs').onclick=e=>{const b=e.target.closest('[data-s]');if(b){sec=b.dataset.s;renderTabs();renderList()}};
+$('#items').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const i=+b.dataset.i,a=D[sec];
+ if(b.dataset.a==='edit')return openForm(i);
+ if(b.dataset.a==='del'){if(!confirm('Delete "'+a[i][SCHEMA[sec].title]+'"?'))return;a.splice(i,1)}
+ if(b.dataset.a==='dup')a.splice(i+1,0,JSON.parse(JSON.stringify(a[i])));
+ if(b.dataset.a==='up'&&i>0)[a[i-1],a[i]]=[a[i],a[i-1]];
+ if(b.dataset.a==='down'&&i<a.length-1)[a[i+1],a[i]]=[a[i],a[i+1]];
+ save();renderTabs();renderList()};
+$('#add').onclick=()=>openForm(-1);
+function openForm(i){editing=i;const S=SCHEMA[sec],it=i<0?{}:D[sec][i];
+ const cats=[...new Set(D.VIDEOS.map(v=>v.category))];
+ $('#form').innerHTML=`<h2 style="margin-bottom:6px">${i<0?'Add':'Edit'} · ${S.label}</h2>`+S.f.map(f=>{
+  let v=it[f.k]??'';if(f.t==='csv')v=(v||[]).join(', ');if(f.t==='lines')v=(v||[]).join('\n');
+  const inp=f.t==='ta'||f.t==='lines'?`<textarea name="${f.k}" ${f.big?'style="min-height:220px"':''}>${esc(v)}</textarea>`
+   :`<input name="${f.k}" type="${f.type||'text'}" value="${esc(v)}" ${f.list||f.cat?`list="dl-${f.k}"`:''}>`;
+  const dl=f.list||f.cat?`<datalist id="dl-${f.k}">${(f.list||cats).map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`:'';
+  return `<label>${f.l}${f.req?' *':''}</label>${inp}${dl}${f.img?`<img class="pv" id="pv-${f.k}" alt="preview">`:''}`}).join('')+
+  `<div class="ctl-bar" style="margin-top:18px"><button class="cbtn" type="submit">Save</button><button class="cbtn ghost" type="button" id="cancel">Cancel</button></div>`;
+ $('#sheet').classList.add('open');document.body.style.overflow='hidden';
+ S.f.filter(f=>f.img).forEach(f=>{const el=$('#form').elements[f.k],pv=$('#pv-'+f.k),up=()=>{const u=el.value.split('\n')[0].trim();
+  if(/^https?:/.test(u)){pv.src=u;pv.style.display='block'}else pv.style.display='none'};el.addEventListener('input',up);up()});
+ $('#cancel').onclick=closeForm;}
+function closeForm(){$('#sheet').classList.remove('open');document.body.style.overflow=''}
+$('#form').onsubmit=e=>{e.preventDefault();const S=SCHEMA[sec],o={};
+ for(const f of S.f){let v=$('#form').elements[f.k].value.trim();
+  if(f.req&&!v){alert(f.l+' is required');return}
+  if(f.t==='csv')v=v.split(',').map(x=>x.trim().replace(/^#/,'')).filter(Boolean);
+  if(f.t==='lines')v=v.split('\n').map(x=>x.trim()).filter(Boolean);
+  o[f.k]=v}
+ editing<0?D[sec].unshift(o):D[sec][editing]=o;   // new items go to the top
+ save();closeForm();renderTabs();renderList()};
+$('#sheet').onclick=e=>{if(e.target.id==='sheet')closeForm()};
+const HEAD=`/* ===== data.js (generated by control.html) =====
+   Replace your old data.js with this file.
+   APPS    -> apps.html        BLOGS  -> blog.html (newest first)
+   VIDEOS  -> Portfolio > Video Editing (grouped by category)
+   MODELS  -> Portfolio > 3D Modeling */\n\n`;
+const gen=()=>HEAD+Object.keys(SCHEMA).map(k=>`const ${k} = ${JSON.stringify(D[k],null,2)};`).join('\n\n')+'\n';
+$('#gen').onclick=()=>{$('#out').value=gen();$('#out').scrollIntoView({behavior:'smooth',block:'center'})};
+$('#copy').onclick=async()=>{$('#out').value=gen();try{await navigator.clipboard.writeText($('#out').value)}catch(e){$('#out').select();document.execCommand('copy')}$('#copy').textContent='Copied ✓';setTimeout(()=>$('#copy').textContent='Copy',1500)};
+$('#dl').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([gen()],{type:'text/javascript'}));a.download='data.js';a.click();URL.revokeObjectURL(a.href)};
+$('#reset').onclick=()=>{if(confirm('Discard draft and reload from data.js?')){try{localStorage.removeItem('ctl-draft')}catch(e){}location.reload()}};
+</script></body></html>

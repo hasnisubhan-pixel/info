@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Blog | Hasni Subhan</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="theme.css"></head>
+<body>
+<nav class="topnav"><a class="brand" href="index.html">PORTFOLIO<span>.</span></a>
+<div class="navlinks">
+<a href="index.html" class=""><i class="fa-solid fa-user"></i><b>Profile</b></a>
+<a href="apps.html" class=""><i class="fa-solid fa-cube"></i><b>Apps</b></a>
+<a href="blog.html" class="active"><i class="fa-solid fa-pen-nib"></i><b>Blogs</b></a>
+</div></nav>
+<main class="page">
+<div class="page-head"><h1>Blog</h1><p>Tutorials, notes and behind-the-scenes.</p></div>
+<div class="search"><i class="fa-solid fa-magnifying-glass"></i><input id="q" placeholder="Search blogs or tags..." autocomplete="off"></div>
+<div class="chips" id="chips"></div>
+<div class="cards" id="blogList"></div>
+</main>
+<div class="post-modal" id="postModal"><span class="post-x" onclick="closePost()">✖</span><div id="post"></div></div>
+<script defer src="data.js"></script><script defer src="site.js"></script>
+</body></html>
